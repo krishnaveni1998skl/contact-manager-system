@@ -1,7 +1,6 @@
 const Contact = require("../Models/contact.model");
 
 // Create Contact
-// Create Contact
 const createContact = async (req, res) => {
   try {
     const { name, phone, email, address } = req.body;
@@ -46,6 +45,7 @@ const getAllContacts = async (req, res) => {
     const contacts = await Contact.find({
       user: req.user.id,
     })
+      .populate("user", "name email")
       .sort({ [sortField]: order })
       .skip(skip)
       .limit(limit);
@@ -98,7 +98,7 @@ const getSingleContact = async (req, res) => {
     const contact = await Contact.findOne({
       _id: req.params.id,
       user: req.user.id,
-    });
+    }).populate("user", "name email");
 
     if (!contact) {
       return res.status(404).json({
