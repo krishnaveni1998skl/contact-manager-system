@@ -17,6 +17,20 @@ const register = async (req, res) => {
       });
     }
 
+    const emailRegex = /^\S+@\S+\.\S+$/;
+
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        message: "Invalid email format",
+      });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        message: "Password must be at least 6 characters",
+      });
+    }
+
     // Check existing user
     const existingUser = await User.findOne({ email });
 

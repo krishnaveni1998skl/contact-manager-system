@@ -1,7 +1,7 @@
 const express = require("express");
 const dotenv = require("dotenv");
 const connectDB = require("./Config/db");
-
+const errorHandler = require("./Middleware/error.middleware");
 dotenv.config();
 
 const app = express();
@@ -19,7 +19,7 @@ app.get("/", (req, res) => {
 app.use("/api/auth", require("./Routes/auth.routes"));
 app.use("/api/contacts", require("./Routes/contact.routes"));
 app.use("/api/upload", require("./Routes/upload.routes"));
-
+app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 
 const authMiddleware = require("./Middleware/auth.middleware");

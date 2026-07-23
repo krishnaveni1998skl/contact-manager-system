@@ -17,6 +17,6 @@ router.get("/", authMiddleware, getAllContacts);
 router.get("/search", authMiddleware, searchContacts);
 router.get("/:id", authMiddleware, getSingleContact);
 router.post("/", authMiddleware, upload.single("image"), createContact);
-router.put("/:id", authMiddleware, updateContact);
+router.put("/:id", authMiddleware, upload.single("image"), updateContact);
 router.delete("/:id", authMiddleware, deleteContact);
 module.exports = router;

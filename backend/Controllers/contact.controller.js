@@ -1,13 +1,44 @@
 const Contact = require("../Models/contact.model");
-
+const fs = require("fs");
+const path = require("path");
+// Create Contact
 // Create Contact
 const createContact = async (req, res) => {
   try {
     const { name, phone, email, address } = req.body;
 
-    if (!name || !phone || !email) {
+    // Name validation
+    if (!name) {
       return res.status(400).json({
-        message: "All fields are required",
+        message: "Name is required",
+      });
+    }
+
+    // Email validation
+    if (!email) {
+      return res.status(400).json({
+        message: "Email is required",
+      });
+    }
+
+    const emailRegex = /^\S+@\S+\.\S+$/;
+
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        message: "Invalid email format",
+      });
+    }
+
+    // Phone validation
+    if (!phone) {
+      return res.status(400).json({
+        message: "Phone number is required",
+      });
+    }
+
+    if (!/^\d{10}$/.test(phone)) {
+      return res.status(400).json({
+        message: "Phone number must be exactly 10 digits",
       });
     }
 
@@ -30,7 +61,6 @@ const createContact = async (req, res) => {
     });
   }
 };
-
 // Get All Contacts with Pagination & Sorting
 const getAllContacts = async (req, res) => {
   try {
@@ -131,12 +161,33 @@ const updateContact = async (req, res) => {
       });
     }
 
+    // Old image delete
+    if (req.file && contact.image) {
+      const imagePath = path.join(__dirname, "../uploads", contact.image);
+
+      if (fs.existsSync(imagePath)) {
+        fs.unlinkSync(imagePath);
+      }
+    }
+
+    // Prepare update data
+    const updateData = {
+      name: req.body.name,
+      email: req.body.email,
+      phone: req.body.phone,
+      address: req.body.address,
+    };
+
+    // If new image uploaded
+    if (req.file) {
+      updateData.image = req.file.filename;
+    }
+
     const updatedContact = await Contact.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updateData,
       {
         new: true,
-        runValidators: true,
       },
     );
 
@@ -150,7 +201,7 @@ const updateContact = async (req, res) => {
     });
   }
 };
-
+// Delete Contact
 // Delete Contact
 const deleteContact = async (req, res) => {
   try {
@@ -165,6 +216,16 @@ const deleteContact = async (req, res) => {
       });
     }
 
+    // Delete image from uploads folder
+    if (contact.image) {
+      const imagePath = path.join(__dirname, "../uploads", contact.image);
+
+      if (fs.existsSync(imagePath)) {
+        fs.unlinkSync(imagePath);
+      }
+    }
+
+    // Delete contact from MongoDB
     await Contact.findByIdAndDelete(req.params.id);
 
     res.status(200).json({
