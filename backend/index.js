@@ -3,7 +3,7 @@ const dotenv = require("dotenv");
 const connectDB = require("./Config/db");
 const errorHandler = require("./Middleware/error.middleware");
 dotenv.config();
-
+const cors = require("cors");
 const app = express();
 
 connectDB();
@@ -14,7 +14,7 @@ app.use("/uploads", express.static("uploads"));
 app.get("/", (req, res) => {
   res.send("Contact Manager System API is Running...");
 });
-
+app.use(cors());
 // Add this line
 app.use("/api/auth", require("./Routes/auth.routes"));
 app.use("/api/contacts", require("./Routes/contact.routes"));

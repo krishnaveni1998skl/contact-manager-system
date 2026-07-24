@@ -5,6 +5,9 @@ const path = require("path");
 // Create Contact
 const createContact = async (req, res) => {
   try {
+
+     console.log("BODY:", req.body);
+     console.log("FILE:", req.file);
     const { name, phone, email, address } = req.body;
 
     // Name validation
