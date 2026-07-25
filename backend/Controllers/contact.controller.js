@@ -1,4 +1,6 @@
 const Contact = require("../Models/contact.model");
+const Category = require("../Models/category.model");
+const mongoose = require("mongoose");
 const fs = require("fs");
 const path = require("path");
 const csv = require("csv-parser");
@@ -6,11 +8,32 @@ const { Parser } = require("json2csv");
 // Create Contact
 const createContact = async (req, res) => {
   try {
+    console.log("BODY:", req.body);
+    console.log("FILE:", req.file);
+    const { name, phone, email,company, address, category } = req.body;
+    // Duplicate Email
+    const emailExists = await Contact.findOne({
+      email,
+      user: req.user.id,
+    });
 
-     console.log("BODY:", req.body);
-     console.log("FILE:", req.file);
-    const { name, phone, email, address, category } = req.body;
+    if (emailExists) {
+      return res.status(400).json({
+        message: "Email already exists",
+      });
+    }
 
+    // Duplicate Phone
+    const phoneExists = await Contact.findOne({
+      phone,
+      user: req.user.id,
+    });
+
+    if (phoneExists) {
+      return res.status(400).json({
+        message: "Phone number already exists",
+      });
+    }
     // Name validation
     if (!name) {
       return res.status(400).json({
@@ -50,6 +73,7 @@ const createContact = async (req, res) => {
       name,
       phone,
       email,
+      company,
       address,
       category: req.body.category,
       image: req.file ? req.file.filename : "",
@@ -107,14 +131,36 @@ const getAllContacts = async (req, res) => {
 // Search Contacts
 const searchContacts = async (req, res) => {
   try {
-    const { name } = req.query;
+    const { search } = req.query;
 
     const contacts = await Contact.find({
       user: req.user.id,
-      name: {
-        $regex: name,
-        $options: "i",
-      },
+      $or: [
+        {
+          name: {
+            $regex: search,
+            $options: "i",
+          },
+        },
+        {
+          phone: {
+            $regex: search,
+            $options: "i",
+          },
+        },
+        {
+          company: {
+            $regex: search,
+            $options: "i",
+          },
+        },
+        {
+          email: {
+            $regex: search,
+            $options: "i",
+          },
+        },
+      ],
     }).populate("category", "name");
 
     res.status(200).json({
@@ -212,7 +258,31 @@ const updateContact = async (req, res) => {
       _id: req.params.id,
       user: req.user.id,
     });
+    // Check duplicate email
+    const emailExists = await Contact.findOne({
+      email: req.body.email,
+      user: req.user.id,
+      _id: { $ne: req.params.id },
+    });
 
+    if (emailExists) {
+      return res.status(400).json({
+        message: "Email already exists",
+      });
+    }
+
+    // Check duplicate phone
+    const phoneExists = await Contact.findOne({
+      phone: req.body.phone,
+      user: req.user.id,
+      _id: { $ne: req.params.id },
+    });
+
+    if (phoneExists) {
+      return res.status(400).json({
+        message: "Phone number already exists",
+      });
+    }
     if (!contact) {
       return res.status(404).json({
         message: "Contact not found",
@@ -229,13 +299,14 @@ const updateContact = async (req, res) => {
     }
 
     // Prepare update data
-    const updateData = {
-      name: req.body.name,
-      email: req.body.email,
-      phone: req.body.phone,
-      address: req.body.address,
-      category: req.body.category,
-    };
+   const updateData = {
+     name: req.body.name,
+     email: req.body.email,
+     phone: req.body.phone,
+     company: req.body.company,
+     address: req.body.address,
+     category: req.body.category,
+   };
 
     // If new image uploaded
     if (req.file) {
@@ -336,6 +407,7 @@ const importContacts = async (req, res) => {
           name: data.name,
           email: data.email,
           phone: data.phone,
+          company: data.company,
           address: data.address,
           user: req.user.id,
         });
@@ -359,7 +431,7 @@ const exportContacts = async (req, res) => {
   try {
     const contacts = await Contact.find({ user: req.user.id });
 
-    const fields = ["name", "email", "phone", "address"];
+    const fields = ["name", "email", "phone", "company", "address"];
     const parser = new Parser({ fields });
 
     const csv = parser.parse(contacts);
@@ -368,6 +440,91 @@ const exportContacts = async (req, res) => {
     res.attachment("contacts.csv");
 
     return res.send(csv);
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+const dashboardStats = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const totalContacts = await Contact.countDocuments({
+      user: userId,
+    });
+
+    const favoriteContacts = await Contact.countDocuments({
+      user: userId,
+      favorite: true,
+    });
+
+    const totalCategories = await Category.countDocuments({
+      user: userId,
+    });
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const recentlyAdded = await Contact.countDocuments({
+      user: userId,
+      createdAt: { $gte: today },
+    });
+
+    const recentlyUpdated = await Contact.countDocuments({
+      user: userId,
+      $expr: {
+        $ne: ["$createdAt", "$updatedAt"],
+      },
+    });
+
+    res.status(200).json({
+      totalContacts,
+      favoriteContacts,
+      recentlyAdded,
+      recentlyUpdated,
+      totalCategories,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+const categorySummary = async (req, res) => {
+  try {
+    const summary = await Contact.aggregate([
+      {
+        $match: {
+          user: new mongoose.Types.ObjectId(req.user.id),
+          
+        },
+      },
+      {
+        $lookup: {
+          from: "categories",
+          localField: "category",
+          foreignField: "_id",
+          as: "category",
+        },
+      },
+      {
+        $unwind: "$category",
+      },
+      {
+        $group: {
+          _id: "$category.name",
+          totalContacts: { $sum: 1 },
+        },
+      },
+      {
+        $sort: { totalContacts: -1 },
+      },
+    ]);
+
+   res.status(200).json({
+     summary,
+   });
   } catch (error) {
     res.status(500).json({
       message: error.message,
@@ -385,4 +542,6 @@ module.exports = {
   filterContacts,
   importContacts,
   exportContacts,
+  dashboardStats,
+  categorySummary,
 };

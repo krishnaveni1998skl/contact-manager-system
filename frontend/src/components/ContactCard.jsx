@@ -27,11 +27,19 @@ function ContactCard({ contact, handleDelete, handleFavorite }) {
         <span className="font-semibold">Phone :</span> {contact.phone}
       </p>
 
-      <p className="mb-5">
-        <span className="font-semibold">Address :</span> {contact.address}
+      <p className="mb-2">
+        <span className="font-semibold">Company :</span>{" "}
+        {contact.company || "N/A"}
       </p>
-      <p className="text-gray-300">
-        Category: {contact.category?.name || "No Category"}
+
+      <p className="mb-2">
+        <span className="font-semibold">Address :</span>{" "}
+        {contact.address || "N/A"}
+      </p>
+
+      <p className="mb-5">
+        <span className="font-semibold">Category :</span>{" "}
+        {contact.category?.name || "No Category"}
       </p>
 
       {/* Favorite Button */}

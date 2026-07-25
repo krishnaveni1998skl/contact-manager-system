@@ -5,83 +5,68 @@ import api from "../services/api";
 function ForgotPassword() {
   const navigate = useNavigate();
 
-  const [formData, setFormData] = useState({
-    email: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (formData.newPassword !== formData.confirmPassword) {
-      alert("Passwords do not match");
+    if (!email) {
+      alert("Please enter your email");
       return;
     }
 
     try {
-      const res = await api.put("/auth/forgot-password", formData);
+      setLoading(true);
+
+      const res = await api.post("/auth/forgot-password", {
+        email,
+      });
 
       alert(res.data.message);
 
-      navigate("/");
+      navigate("/verify-otp", {
+        state: {
+          email,
+        },
+      });
     } catch (error) {
-      alert(error.response?.data?.message || "Password reset failed");
+      alert(error.response?.data?.message || "Failed to send OTP");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex justify-center items-center bg-gradient-to-br from-purple-900 via-indigo-900 to-pink-800">
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white/10 backdrop-blur-xl p-8 rounded-2xl w-[400px] text-white"
-      >
-        <h1 className="text-3xl font-bold text-center mb-6">Forgot Password</h1>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-indigo-900 to-pink-800 px-4">
+      <div className="w-full max-w-md bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl shadow-2xl p-8">
+        <h1 className="text-3xl font-bold text-center text-white mb-2">
+          Forgot Password
+        </h1>
 
-        <input
-          type="email"
-          name="email"
-          placeholder="Email"
-          value={formData.email}
-          onChange={handleChange}
-          className="w-full p-3 rounded-lg mb-4 bg-white/20 border border-white/20 outline-none"
-          required
-        />
+        <p className="text-center text-gray-200 mb-8">
+          Enter your registered email to receive an OTP.
+        </p>
 
-        <input
-          type="password"
-          name="newPassword"
-          placeholder="New Password"
-          value={formData.newPassword}
-          onChange={handleChange}
-          className="w-full p-3 rounded-lg mb-4 bg-white/20 border border-white/20 outline-none"
-          required
-        />
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <input
+            type="email"
+            placeholder="Enter Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="w-full p-3 rounded-xl bg-white/20 text-white placeholder-gray-300 outline-none border border-white/20 focus:border-cyan-400"
+          />
 
-        <input
-          type="password"
-          name="confirmPassword"
-          placeholder="Confirm Password"
-          value={formData.confirmPassword}
-          onChange={handleChange}
-          className="w-full p-3 rounded-lg mb-6 bg-white/20 border border-white/20 outline-none"
-          required
-        />
-
-        <button
-          type="submit"
-          className="w-full bg-cyan-500 hover:bg-cyan-600 py-3 rounded-lg font-semibold"
-        >
-          Reset Password
-        </button>
-      </form>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-gradient-to-r from-cyan-500 to-purple-600 hover:scale-105 transition-all duration-300 text-white py-3 rounded-xl font-semibold shadow-lg disabled:opacity-50"
+          >
+            {loading ? "Sending OTP..." : "Send OTP"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

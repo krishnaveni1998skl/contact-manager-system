@@ -9,6 +9,7 @@ function AddContact() {
     name: "",
     email: "",
     phone: "",
+    company: "",
     address: "",
     category: "",
     image: null,
@@ -100,6 +101,7 @@ function AddContact() {
       data.append("name", formData.name);
       data.append("email", formData.email);
       data.append("phone", formData.phone);
+      data.append("company", formData.company);
       data.append("address", formData.address);
       data.append("category", formData.category);
       
@@ -186,7 +188,15 @@ function AddContact() {
             onChange={handleChange}
             className="w-full mb-4 p-3 rounded-xl bg-white/20 text-white placeholder-gray-300 border border-white/20 outline-none focus:border-cyan-400"
           />
-
+          {/* Company */}
+          <input
+            type="text"
+            name="company"
+            placeholder="Enter Company Name"
+            value={formData.company}
+            onChange={handleChange}
+            className="w-full mb-4 p-3 rounded-xl bg-white/20 text-white placeholder-gray-300 border border-white/20 outline-none focus:border-cyan-400"
+          />
           {/* Address */}
           <textarea
             name="address"

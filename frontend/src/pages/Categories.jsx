@@ -5,6 +5,7 @@ import api from "../services/api";
 function Categories() {
   const [categories, setCategories] = useState([]);
   const [name, setName] = useState("");
+  const [search, setSearch] = useState("");
   const [editId, setEditId] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
 
@@ -124,7 +125,9 @@ function Categories() {
       alert(error.response?.data?.message || "Delete failed");
     }
   };
-
+const filteredCategories = categories.filter((cat) =>
+  cat.name.toLowerCase().includes(search.toLowerCase()),
+);
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-pink-800 p-8">
       <div className="max-w-3xl mx-auto bg-white/10 backdrop-blur-xl rounded-3xl p-8 border border-white/20 shadow-2xl">
@@ -155,13 +158,19 @@ function Categories() {
             {isEditing ? "Update" : "Add"}
           </button>
         </form>
-
+        <input
+          type="text"
+          placeholder="Search Category..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full mb-6 p-3 rounded-xl bg-white/20 text-white placeholder-gray-300 border border-white/20 outline-none focus:border-cyan-400"
+        />
         {/* Category List */}
         <div className="space-y-3">
           {categories.length === 0 ? (
             <p className="text-center text-white">No Categories Found</p>
           ) : (
-            categories.map((cat) => (
+          filteredCategories.map((cat) =>  (
               <div
                 key={cat._id}
                 className="flex justify-between items-center bg-white/10 backdrop-blur-md p-4 rounded-xl border border-white/20"

@@ -9,6 +9,8 @@ import EditContact from "./pages/EditContact";
 import ViewContact from "./pages/ViewContact";
 import ChangePassword from "./pages/ChangePassword";
 import ForgotPassword from "./pages/ForgotPassword";
+import VerifyOtp from "./pages/VerifyOtp";
+import ResetPassword from "./pages/ResetPassword";
 import Categories from "./pages/Categories";
 import Profile from "./pages/Profile";
 
@@ -26,6 +28,8 @@ function App() {
       <Route path="/view-contact/:id" element={<ViewContact />} />
       <Route path="/change-password" element={<ChangePassword />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/verify-otp" element={<VerifyOtp />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/categories" element={<Categories />} />
       <Route path="/profile" element={<Profile />} />
 

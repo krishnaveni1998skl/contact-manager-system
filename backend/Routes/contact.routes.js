@@ -13,11 +13,14 @@ const {
   filterContacts,
   importContacts,
   exportContacts,
+  dashboardStats,
+  categorySummary,
 } = require("../Controllers/contact.controller");
 
 const router = express.Router();
 
-
+router.get("/dashboard-stats", authMiddleware, dashboardStats);
+router.get("/category-summary", authMiddleware, categorySummary);
 router.get("/", authMiddleware, getAllContacts);
 
 router.get("/search", authMiddleware, searchContacts);

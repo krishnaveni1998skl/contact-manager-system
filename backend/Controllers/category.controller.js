@@ -1,9 +1,19 @@
 const Category = require("../Models/category.model");
-
+const Contact = require("../Models/contact.model");
 // Create Category
 const createCategory = async (req, res) => {
   try {
     const { name } = req.body;
+    const exists = await Category.findOne({
+      name: name.trim(),
+      user: req.user.id,
+    });
+
+    if (exists) {
+      return res.status(400).json({
+        message: "Category already exists",
+      });
+    }
 
     const category = await Category.create({
       name,
@@ -41,6 +51,17 @@ const getAllCategories = async (req, res) => {
 const updateCategory = async (req, res) => {
   try {
     const { name } = req.body;
+    const exists = await Category.findOne({
+      name: name.trim(),
+      user: req.user.id,
+      _id: { $ne: req.params.id },
+    });
+
+    if (exists) {
+      return res.status(400).json({
+        message: "Category already exists",
+      });
+    }
 
     if (!name.trim()) {
       return res.status(400).json({
@@ -80,7 +101,8 @@ const updateCategory = async (req, res) => {
 // Delete Category
 const deleteCategory = async (req, res) => {
   try {
-    const category = await Category.findOneAndDelete({
+    // Check if category exists
+    const category = await Category.findOne({
       _id: req.params.id,
       user: req.user.id,
     });
@@ -91,6 +113,22 @@ const deleteCategory = async (req, res) => {
       });
     }
 
+    // Check whether this category is used by any contact
+    const contactExists = await Contact.findOne({
+      category: req.params.id,
+      user: req.user.id,
+    });
+
+    if (contactExists) {
+      return res.status(400).json({
+        message:
+          "Category is assigned to contacts. Please change or delete those contacts first.",
+      });
+    }
+
+    // Delete category
+    await Category.findByIdAndDelete(req.params.id);
+
     res.status(200).json({
       message: "Category deleted successfully",
     });
@@ -100,7 +138,6 @@ const deleteCategory = async (req, res) => {
     });
   }
 };
-
 module.exports = {
   createCategory,
   getAllCategories,

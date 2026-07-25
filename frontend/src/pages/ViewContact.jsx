@@ -66,7 +66,10 @@ function ViewContact() {
           <p>
             <span className="font-semibold">Phone:</span> {contact.phone}
           </p>
-
+          <p>
+            <span className="font-semibold">Company:</span>{" "}
+            {contact.company || "N/A"}
+          </p>
           <p>
             <span className="font-semibold">Address:</span> {contact.address}
           </p>

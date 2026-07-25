@@ -4,6 +4,8 @@ const {
   login,
   changePassword,
   forgotPassword,
+  verifyOtp,
+  resetPassword,
   getProfile,
   updateProfile,
 } = require("../Controllers/auth.controller");
@@ -17,7 +19,9 @@ router.post("/register", register);
 // Login
 router.post("/login", login);
 router.put("/change-password", authMiddleware, changePassword);
-router.put("/forgot-password", forgotPassword);
+router.post("/forgot-password", forgotPassword);
+router.post("/verify-otp", verifyOtp);
+router.post("/reset-password", resetPassword);
 router.get("/profile", authMiddleware, getProfile);
 
 router.put("/profile", authMiddleware, updateProfile);
