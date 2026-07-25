@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
+import ContactCard from "../components/ContactCard";
 
 function Dashboard() {
   const navigate = useNavigate();
 
   const [contacts, setContacts] = useState([]);
+  const [totalContacts, setTotalContacts] = useState(0);
   const [search, setSearch] = useState("");
-
+const [filter, setFilter] = useState("all");
   useEffect(() => {
     fetchContacts();
   }, []);
@@ -24,6 +26,7 @@ function Dashboard() {
       });
 
       setContacts(res.data.contacts);
+      setTotalContacts(res.data.totalContacts);
     } catch (error) {
       console.log(error);
     }
@@ -48,11 +51,36 @@ function Dashboard() {
       });
 
       setContacts(res.data.contacts);
+      setTotalContacts(res.data.contacts.length);
     } catch (error) {
       console.log(error);
     }
   };
+const handleFilter = async (value) => {
+  setFilter(value);
 
+  const token = localStorage.getItem("token");
+
+  if (value === "all") {
+    fetchContacts();
+    return;
+  }
+
+  try {
+    const res = await api.get(`/contacts/filter?type=${value}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    setContacts(res.data.contacts);
+
+    // Filter செய்யப்பட்ட contacts count
+    setTotalContacts(res.data.contacts.length);
+  } catch (error) {
+    console.log(error);
+  }
+};
   // Delete Contact
   const handleDelete = async (id) => {
     const confirmDelete = window.confirm(
@@ -77,7 +105,51 @@ function Dashboard() {
       alert(error.response?.data?.message || "Delete failed");
     }
   };
+  const handleFavorite = async (id) => {
+    try {
+      const token = localStorage.getItem("token");
 
+      const res = await api.patch(
+        `/contacts/${id}/favorite`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      alert(res.data.message);
+
+      fetchContacts();
+    } catch (error) {
+      alert(error.response?.data?.message || "Favorite update failed");
+    }
+  };
+  const handleExport = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const res = await api.get("/contacts/export", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        responseType: "blob",
+      });
+
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "contacts.csv");
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      alert("Export failed");
+    }
+  };
   // Logout
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -99,15 +171,14 @@ function Dashboard() {
           </p>
 
           {/* Search + Add + Logout */}
-<div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8 w-full overflow-hidden">
-
-  {/* Search */}
-  <input
-    type="text"
-    placeholder="Search Contact..."
-    value={search}
-    onChange={(e) => handleSearch(e.target.value)}
-    className="
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8 w-full overflow-hidden">
+            {/* Search */}
+            <input
+              type="text"
+              placeholder="Search Contact..."
+              value={search}
+              onChange={(e) => handleSearch(e.target.value)}
+              className="
       w-full
       sm:w-64
       lg:w-96
@@ -121,12 +192,33 @@ function Dashboard() {
       outline-none
       focus:border-cyan-400
     "
-  />
+            />
+            <select
+              value={filter}
+              onChange={(e) => handleFilter(e.target.value)}
+              className="p-3 rounded-xl bg-white/20 text-white border border-white/20 outline-none"
+            >
+              <option value="all" className="bg-gray-800 text-white">
+                All Contacts
+              </option>
 
-  {/* Add Contact */}
-  <Link
-    to="/add-contact"
-    className="
+              <option value="favorite" className="bg-gray-800 text-white">
+                Favorite
+              </option>
+
+              <option value="recent" className="bg-gray-800 text-white">
+                Recently Added
+              </option>
+
+              <option value="updated" className="bg-gray-800 text-white">
+                Recently Updated
+              </option>
+            </select>
+
+            {/* Add Contact */}
+            <Link
+              to="/add-contact"
+              className="
       w-full
       sm:w-auto
       text-center
@@ -144,14 +236,66 @@ function Dashboard() {
       transition-all
       duration-300
     "
-  >
-    + Add Contact
-  </Link>
-
-  {/* Logout */}
-  <button
-    onClick={handleLogout}
-    className="
+            >
+              + Add Contact
+            </Link>
+            <Link
+              to="/categories"
+              className="
+    w-full
+    sm:w-auto
+    text-center
+    bg-white/10
+    backdrop-blur-md
+    border
+    border-purple-400
+    text-white
+    px-6
+    py-3
+    rounded-xl
+    font-semibold
+    hover:bg-purple-500
+    hover:scale-105
+    transition-all
+    duration-300
+  "
+            >
+              Categories
+            </Link>
+            <Link
+              to="/change-password"
+              className="w-full sm:w-auto text-center bg-white/10 backdrop-blur-md border border-yellow-400 text-white px-6 py-3 rounded-xl font-semibold hover:bg-yellow-500 transition-all duration-300"
+            >
+              Change Password
+            </Link>
+            <Link
+              to="/profile"
+              className="bg-white/10 border border-green-400 px-6 py-3 rounded-xl text-white hover:bg-green-500 transition"
+            >
+              Profile
+            </Link>
+            <button
+              onClick={handleExport}
+              className="
+    w-full
+    sm:w-auto
+    bg-green-600
+    hover:bg-green-700
+    text-white
+    px-6
+    py-3
+    rounded-xl
+    font-semibold
+    transition-all
+    duration-300
+  "
+            >
+              Export CSV
+            </button>
+            {/* Logout */}
+            <button
+              onClick={handleLogout}
+              className="
       w-full
       sm:w-auto
       bg-white/10
@@ -168,16 +312,13 @@ function Dashboard() {
       transition-all
       duration-300
     "
-  >
-    Logout
-  </button>
-
-
-
+            >
+              Logout
+            </button>
           </div>
 
           <p className="text-white text-2xl font-bold mt-8">
-            Total Contacts : {contacts.length}
+            Total Contacts : {totalContacts}
           </p>
         </div>
 
@@ -193,65 +334,12 @@ function Dashboard() {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {contacts.map((contact) => (
-              <div
+              <ContactCard
                 key={contact._id}
-                className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 text-white shadow-lg hover:scale-105 hover:shadow-2xl transition duration-300"
-              >
-                {/* Contact Image */}
-                <div className="flex justify-center mb-4">
-                  <img
-                    src={
-                      contact.image
-                        ? `http://localhost:5000/uploads/${contact.image}`
-                        : "https://via.placeholder.com/120"
-                    }
-                    alt={contact.name}
-                    className="w-28 h-28 rounded-full object-cover border-4 border-cyan-400"
-                  />
-                </div>
-
-                {/* Contact Details */}
-                <h2 className="text-2xl font-bold text-center mb-4">
-                  {contact.name}
-                </h2>
-
-                <p className="mb-2">
-                  <span className="font-semibold">Email :</span> {contact.email}
-                </p>
-
-                <p className="mb-2">
-                  <span className="font-semibold">Phone :</span> {contact.phone}
-                </p>
-
-                <p className="mb-5">
-                  <span className="font-semibold">Address :</span>{" "}
-                  {contact.address}
-                </p>
-
-                {/* Buttons */}
-                <div className="flex gap-2">
-                  <Link
-                    to={`/view-contact/${contact._id}`}
-                    className="flex-1 text-center py-2 rounded-xl bg-white/10 backdrop-blur-md border border-cyan-400 text-white font-semibold hover:bg-cyan-500 hover:scale-105 transition-all duration-300"
-                  >
-                    View
-                  </Link>
-
-                  <Link
-                    to={`/edit-contact/${contact._id}`}
-                    className="flex-1 text-center py-2 rounded-xl bg-white/10 backdrop-blur-md border border-purple-400 text-white font-semibold hover:bg-purple-500 hover:scale-105 transition-all duration-300"
-                  >
-                    Edit
-                  </Link>
-
-                  <button
-                    onClick={() => handleDelete(contact._id)}
-                    className="flex-1 py-2 rounded-xl bg-white/10 backdrop-blur-md border border-red-400 text-white font-semibold hover:bg-red-500 hover:scale-105 transition-all duration-300"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
+                contact={contact}
+                handleDelete={handleDelete}
+                handleFavorite={handleFavorite}
+              />
             ))}
           </div>
         )}

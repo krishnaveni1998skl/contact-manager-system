@@ -1,6 +1,7 @@
 const express = require("express");
 const authMiddleware = require("../Middleware/auth.middleware");
 const upload = require("../Middleware/upload.middleware");
+const csvUpload = require("../Middleware/csvUpload.middleware");
 const {
   createContact,
   getAllContacts,
@@ -8,15 +9,39 @@ const {
   updateContact,
   deleteContact,
   searchContacts,
+  toggleFavorite,
+  filterContacts,
+  importContacts,
+  exportContacts,
 } = require("../Controllers/contact.controller");
 
 const router = express.Router();
 
 
 router.get("/", authMiddleware, getAllContacts);
+
 router.get("/search", authMiddleware, searchContacts);
-router.get("/:id", authMiddleware, getSingleContact);
+
+router.get("/filter", authMiddleware, filterContacts);
+
+
+
 router.post("/", authMiddleware, upload.single("image"), createContact);
+
+router.post(
+  "/import",
+  authMiddleware,
+  csvUpload.single("file"),
+  importContacts,
+);
+router.get("/export", authMiddleware, exportContacts);
+
+
+
 router.put("/:id", authMiddleware, upload.single("image"), updateContact);
+
+router.patch("/:id/favorite", authMiddleware, toggleFavorite);
+
 router.delete("/:id", authMiddleware, deleteContact);
 module.exports = router;
+router.get("/:id", authMiddleware, getSingleContact);

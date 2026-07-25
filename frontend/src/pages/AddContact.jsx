@@ -1,6 +1,7 @@
-import api from "../services/api";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import api from "../services/api";
+
 function AddContact() {
   const navigate = useNavigate();
 
@@ -9,10 +10,32 @@ function AddContact() {
     email: "",
     phone: "",
     address: "",
+    category: "",
     image: null,
   });
 
   const [preview, setPreview] = useState(null);
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const fetchCategories = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const res = await api.get("/categories", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      setCategories(res.data.categories);
+    } catch (error) {
+      console.log(error);
+    }
+  };
 
   const handleChange = (e) => {
     if (e.target.name === "image") {
@@ -67,6 +90,10 @@ function AddContact() {
       return alert("Address is required");
     }
 
+    if (!formData.category) {
+      return alert("Please select a category");
+    }
+
     try {
       const data = new FormData();
 
@@ -74,6 +101,8 @@ function AddContact() {
       data.append("email", formData.email);
       data.append("phone", formData.phone);
       data.append("address", formData.address);
+      data.append("category", formData.category);
+      
       data.append("image", formData.image);
 
       const token = localStorage.getItem("token");
@@ -125,7 +154,6 @@ function AddContact() {
           </div>
 
           {/* Name */}
-
           <input
             type="text"
             name="name"
@@ -137,7 +165,6 @@ function AddContact() {
           />
 
           {/* Email */}
-
           <input
             type="email"
             name="email"
@@ -149,11 +176,11 @@ function AddContact() {
           />
 
           {/* Phone */}
-
           <input
-            type="text"
+            type="tel"
             name="phone"
             required
+            maxLength={10}
             placeholder="Enter Phone Number"
             value={formData.phone}
             onChange={handleChange}
@@ -161,7 +188,6 @@ function AddContact() {
           />
 
           {/* Address */}
-
           <textarea
             name="address"
             rows="3"
@@ -169,11 +195,31 @@ function AddContact() {
             placeholder="Enter Address"
             value={formData.address}
             onChange={handleChange}
-            className="w-full mb-6 p-3 rounded-xl bg-white/20 text-white placeholder-gray-300 border border-white/20 outline-none focus:border-cyan-400"
+            className="w-full mb-4 p-3 rounded-xl bg-white/20 text-white placeholder-gray-300 border border-white/20 outline-none focus:border-cyan-400"
           ></textarea>
 
-          {/* Buttons */}
+          <select
+            name="category"
+            value={formData.category}
+            onChange={handleChange}
+            className="w-full mb-4 p-3 rounded-xl bg-white/20 text-white border border-white/20 outline-none focus:border-cyan-400"
+          >
+            <option value="" className="bg-gray-800 text-white">
+              Select Category
+            </option>
 
+            {categories.map((cat) => (
+              <option
+                key={cat._id}
+                value={cat._id}
+                className="bg-gray-800 text-white"
+              >
+                {cat.name}
+              </option>
+            ))}
+          </select>
+
+          {/* Buttons */}
           <div className="flex gap-4">
             <button
               type="button"

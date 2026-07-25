@@ -7,18 +7,21 @@ function EditContact() {
   const navigate = useNavigate();
 
   const [preview, setPreview] = useState(null);
+  const [categories, setCategories] = useState([]);
 
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
     address: "",
+    category: "",
     image: null,
   });
 
-  useEffect(() => {
-    fetchContact();
-  }, []);
+ useEffect(() => {
+   fetchContact();
+   fetchCategories();
+ }, [id]);
 
   const fetchContact = async () => {
     try {
@@ -37,6 +40,8 @@ function EditContact() {
         email: contact.email,
         phone: contact.phone,
         address: contact.address,
+        category: contact.category?._id || "",
+        
         image: null,
       });
 
@@ -47,11 +52,35 @@ function EditContact() {
       alert("Failed to load contact");
     }
   };
+  const fetchCategories = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const res = await api.get("/categories", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      setCategories(res.data.categories);
+    } catch (error) {
+      console.log(error);
+    }
+  };
 
   const handleChange = (e) => {
     if (e.target.name === "image") {
       const file = e.target.files[0];
 
+       if (file && !file.type.startsWith("image/")) {
+         alert("Please upload a valid image file");
+         return;
+       }
+
+       if (file && file.size > 2 * 1024 * 1024) {
+         alert("Image size must be less than 2 MB");
+         return;
+       }
       setFormData({
         ...formData,
         image: file,
@@ -70,7 +99,35 @@ function EditContact() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+if (!formData.name.trim()) {
+  return alert("Name is required");
+}
 
+if (!formData.email.trim()) {
+  return alert("Email is required");
+}
+
+const emailRegex = /^\S+@\S+\.\S+$/;
+
+if (!emailRegex.test(formData.email)) {
+  return alert("Invalid email format");
+}
+
+if (!formData.phone.trim()) {
+  return alert("Phone number is required");
+}
+
+if (!/^\d{10}$/.test(formData.phone)) {
+  return alert("Phone number must be exactly 10 digits");
+}
+
+if (!formData.address.trim()) {
+  return alert("Address is required");
+}
+
+if (!formData.category) {
+  return alert("Please select a category");
+}
     try {
       const data = new FormData();
 
@@ -78,7 +135,7 @@ function EditContact() {
       data.append("email", formData.email);
       data.append("phone", formData.phone);
       data.append("address", formData.address);
-
+data.append("category", formData.category);
       if (formData.image) {
         data.append("image", formData.image);
       }
@@ -148,8 +205,9 @@ function EditContact() {
           />
 
           <input
-            type="text"
+            type="tel"
             name="phone"
+            maxLength={10}
             placeholder="Enter Phone Number"
             value={formData.phone}
             onChange={handleChange}
@@ -164,7 +222,26 @@ function EditContact() {
             onChange={handleChange}
             className="w-full mb-6 p-3 rounded-xl bg-white/20 text-white placeholder-gray-300 border border-white/20 outline-none focus:border-cyan-400"
           ></textarea>
+          <select
+            name="category"
+            value={formData.category}
+            onChange={handleChange}
+            className="w-full mb-4 p-3 rounded-xl bg-white/20 text-white border border-white/20 outline-none focus:border-cyan-400"
+          >
+            <option value="" className="bg-gray-800 text-white">
+              Select Category
+            </option>
 
+            {categories.map((cat) => (
+              <option
+                key={cat._id}
+                value={cat._id}
+                className="bg-gray-800 text-white"
+              >
+                {cat.name}
+              </option>
+            ))}
+          </select>
           <div className="flex gap-4">
             <button
               type="button"

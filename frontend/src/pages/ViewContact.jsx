@@ -10,7 +10,7 @@ function ViewContact() {
 
   useEffect(() => {
     fetchContact();
-  }, []);
+  }, [id]);
 
   const fetchContact = async () => {
     try {
@@ -70,12 +70,22 @@ function ViewContact() {
           <p>
             <span className="font-semibold">Address:</span> {contact.address}
           </p>
-
+          <p>
+            <strong>Category:</strong> {contact.category?.name || "No Category"}
+          </p>
           <p>
             <span className="font-semibold">Created:</span>{" "}
-            {new Date(contact.createdAt).toLocaleDateString()}
+            {new Date(contact.createdAt).toLocaleString()}
+          </p>
+          <p>
+            <span className="font-semibold">Updated:</span>{" "}
+            {new Date(contact.updatedAt).toLocaleString()}
           </p>
         </div>
+        <p>
+          <span className="font-semibold">Favorite:</span>{" "}
+          {contact.favorite ? "⭐ Yes" : "No"}
+        </p>
 
         <div className="flex gap-4 mt-8">
           <button

@@ -65,7 +65,14 @@ function Login() {
             onChange={handleChange}
             className="w-full p-3 rounded-xl bg-white/20 text-white placeholder-gray-300 outline-none border border-white/20 focus:border-cyan-400"
           />
-
+          <div className="text-right">
+            <Link
+              to="/forgot-password"
+              className="text-cyan-300 hover:text-cyan-400 hover:underline text-sm"
+            >
+              Forgot Password?
+            </Link>
+          </div>
           <button
             type="submit"
             className="w-full bg-gradient-to-r from-cyan-500 to-purple-600 hover:scale-105 transition-all duration-300 text-white py-3 rounded-xl font-semibold shadow-lg"

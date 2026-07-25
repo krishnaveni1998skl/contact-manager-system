@@ -34,6 +34,14 @@ const contactSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    favorite: {
+      type: Boolean,
+      default: false,
+    },
+    category: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
+    },
   },
   {
     timestamps: true,
